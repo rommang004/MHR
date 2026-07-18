@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Site Management System — NOC Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060912;
+  --bg-2: #0a1020;
+  --panel: #0f1626;
+  --panel-2: #131b2e;
+  --border: #1e2a45;
+  --border-2: #2a3b5f;
+  --fg: #e7eef7;
+  --muted: #8a96ad;
+  --muted-2: #5a6680;
+  --cyan: #22d3ee;
+  --cyan-dim: #0e7490;
+  --amber: #fbbf24;
+  --emerald: #34d399;
+  --red: #f87171;
+  --orange: #fb923c;
+  --slate: #94a3b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  margin: 0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(34, 211, 238, 0.08), transparent 50%),
+    radial-gradient(ellipse 60% 50% at 80% 0%, rgba(251, 191, 36, 0.06), transparent 50%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  background-attachment: fixed;
+}
+
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-2); }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan-dim); }
+
+.input {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  font-family: 'Sarabun', sans-serif;
+  width: 100%;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+  background: var(--panel);
+}
+.input::placeholder { color: var(--muted-2); }
+
+select.input {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a96ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  padding-right: 2.5rem;
+}
+
+.label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.375rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--cyan) 0%, #06b6d4 100%);
+  color: #001821;
+  box-shadow: 0 4px 14px rgba(34, 211, 238, 0.25);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34, 211, 238, 0.4); }
+.btn-ghost { background: var(--panel); color: var(--fg); border-color: var(--border); }
+.btn-ghost:hover { background: var(--panel-2); border-color: var(--border-2); }
+.btn-danger {
+  background: linear-gradient(135deg, #f87171 0%, #ef4444 100%);
+  color: white;
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.25);
+}
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4); }
+
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 1rem; }
+
+.toolbar-card {
+  background: rgba(15, 22, 38, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+
+.stat-card { position: relative; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+.stat-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.3); }
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent, var(--cyan)), transparent);
+}
+
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; }
+.tbl th {
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.tbl td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+  vertical-align: top;
+}
+.tbl tbody tr { transition: background 0.15s; }
+.tbl tbody tr:hover { background: rgba(34, 211, 238, 0.04); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.badge-backup   { color: var(--emerald); border-color: rgba(52, 211, 153, 0.3);  background: rgba(52, 211, 153, 0.1); }
+.badge-alarm    { color: var(--amber);   border-color: rgba(251, 191, 36, 0.3);  background: rgba(251, 191, 36, 0.1); }
+.badge-stolen   { color: var(--red);     border-color: rgba(248, 113, 113, 0.3); background: rgba(248, 113, 113, 0.1); }
+.badge-power    { color: var(--orange);  border-color: rgba(251, 146, 60, 0.3);  background: rgba(251, 146, 60, 0.1); }
+.badge-nodata   { color: var(--slate);   border-color: rgba(148, 163, 184, 0.3); background: rgba(148, 163, 184, 0.1); }
+
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+.loc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--cyan);
+  text-decoration: none;
+  border-bottom: 1px dashed transparent;
+  transition: all 0.15s;
+  cursor: pointer;
+}
+.loc-link:hover {
+  color: #67e8f9;
+  border-bottom-color: var(--cyan);
+}
+.loc-link i { font-size: 0.7rem; }
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-backdrop.open { opacity: 1; pointer-events: auto; }
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  max-width: 920px;
+  width: 100%;
+  max-height: 92vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(20px) scale(0.98);
+  transition: transform 0.2s;
+}
+.modal-backdrop.open .modal { transform: translateY(0) scale(1); }
+
+.toast-container {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.toast {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cyan);
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 280px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  animation: slideIn 0.3s ease-out;
+}
+.toast.success { border-left-color: var(--emerald); }
+.toast.error   { border-left-color: var(--red); }
+.toast.warning { border-left-color: var(--amber); }
+.toast.removing { animation: slideOut 0.3s ease-in forwards; }
+
+@keyframes slideIn  { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideOut { to { transform: translateX(120%); opacity: 0; } }
+
+@keyframes ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+.dot-pulse { position: relative; }
+.dot-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: inherit;
+  animation: ping 1.5s ease-out infinite;
+}
+
+.scan-line {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.6;
+}
+
+.hero-glow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hero-glow::before, .hero-glow::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.35;
+}
+.hero-glow::before {
+  background: var(--cyan);
+  width: 400px; height: 400px;
+  top: -150px; left: -50px;
+  animation: float1 14s ease-in-out infinite;
+}
+.hero-glow::after {
+  background: var(--amber);
+  width: 300px; height: 300px;
+  top: -100px; right: 10%;
+  animation: float2 17s ease-in-out infinite;
+  opacity: 0.2;
+}
+@keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(50px, 30px); } }
+@keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-30px, 40px); } }
+
+.action-btn {
+  width: 32px; height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.action-btn:hover { color: var(--cyan); border-color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+.action-btn.danger:hover { color: var(--red); border-color: var(--red); background: rgba(248, 113, 113, 0.1); }
+
+.empty { padding: 4rem 2rem; text-align: center; color: var(--muted); }
+
+.counter { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+mark { background: rgba(251, 191, 36, 0.3); color: var(--amber); padding: 0 2px; border-radius: 2px; }
+
+.battery-opt-inner { transition: all 0.2s; }
+
+.battery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .hide-mobile { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<header class="relative overflow-hidden border-b border-[var(--border)]">
+  <div class="hero-glow"></div>
+  <div class="grid-bg absolute inset-0 opacity-30"></div>
+  <div class="scan-line"></div>
+
+  <div class="relative max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-10">
+    <div class="flex items-start justify-between flex-wrap gap-4">
+      <div>
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-11 h-11 rounded-lg bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+            <i class="fa-solid fa-tower-cell text-[#001821] text-lg"></i>
+          </div>
+          <div>
+            <div class="text-xs font-mono text-cyan-400 tracking-widest">NOC · TELECOM INFRA</div>
+            <h1 class="text-2xl md:text-3xl font-bold">Site Management System</h1>
+          </div>
+        </div>
+        <p class="text-[var(--muted)] text-sm max-w-2xl">ระบบจัดการข้อมูลไซต์ — ติดตามสถานะแบตเตอรี่ จำนวน/ยี่ห้อ อุปกรณ์ OLT และพิกัดการติดตั้ง</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+          <span class="dot bg-emerald-400 dot-pulse"></span>
+          <span class="text-xs text-[var(--muted)]">LIVE</span>
+          <span class="text-xs font-mono text-[var(--fg)]" id="liveClock">--:--:--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- เพิ่ม onclick และ cursor-pointer ให้กับทุกการ์ด -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4 mt-8">
+      <div class="stat-card panel p-4 md:p-5 cursor-pointer" style="--accent: var(--cyan)" onclick="setFilter('')" title="แสดงข้อมูลทั้งหมด">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[var(--muted)] font-semibold tracking-wider">TOTAL SITES</div>
+            <div class="counter text-2xl md:text-3xl mt-1 text-cyan-400" id="statTotal">0</div>
+          </div>
+          <i class="fa-solid fa-server text-cyan-400/30 text-3xl"></i>
+        </div>
+      </div>
+      <div class="stat-card panel p-4 md:p-5 cursor-pointer" style="--accent: var(--emerald)" onclick="setFilter('backup')" title="กรองเฉพาะ BackUp ปกติ">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[var(--muted)] font-semibold tracking-wider">BACKUP OK</div>
+            <div class="counter text-2xl md:text-3xl mt-1 text-emerald-400" id="statBackup">0</div>
+          </div>
+          <i class="fa-solid fa-battery-full text-emerald-400/30 text-3xl"></i>
+        </div>
+      </div>
+      <div class="stat-card panel p-4 md:p-5 cursor-pointer" style="--accent: var(--amber)" onclick="setFilter('alarm')" title="กรองเฉพาะ Alarm">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[var(--muted)] font-semibold tracking-wider">ALARM</div>
+            <div class="counter text-2xl md:text-3xl mt-1 text-amber-400" id="statAlarm">0</div>
+          </div>
+          <i class="fa-solid fa-triangle-exclamation text-amber-400/30 text-3xl"></i>
+        </div>
+      </div>
+      <div class="stat-card panel p-4 md:p-5 cursor-pointer" style="--accent: var(--red)" onclick="setFilter('critical')" title="กรองเฉพาะ Critical (ถูกขโมย/สายไฟหาย)">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[var(--muted)] font-semibold tracking-wider">CRITICAL</div>
+            <div class="counter text-2xl md:text-3xl mt-1 text-red-400" id="statCritical">0</div>
+          </div>
+          <i class="fa-solid fa-circle-exclamation text-red-400/30 text-3xl"></i>
+        </div>
+      </div>
+      <div class="stat-card panel p-4 md:p-5 cursor-pointer" style="--accent: var(--slate)" onclick="setFilter('nodata')" title="กรองเฉพาะไม่พบข้อมูล">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs text-[var(--muted)] font-semibold tracking-wider">NO DATA</div>
+            <div class="counter text-2xl md:text-3xl mt-1 text-slate-400" id="statNoData">0</div>
+          </div>
+          <i class="fa-solid fa-circle-question text-slate-400/30 text-3xl"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-8">
+
+  <div class="toolbar-card p-3 md:p-4 mb-5 sticky top-3 z-10">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="relative flex-1 min-w-[260px]">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted-2)] text-sm"></i>
+        <input type="text" id="searchInput" class="input pl-10" placeholder="ค้นหา Site ID, รหัส OLT, IP, ชื่อเหตุการณ์... (กด /)">
+      </div>
+
+      <!-- เพิ่มตัวเลือก critical เข้าไปใน select -->
+      <select id="filterStatus" class="input md:w-56">
+        <option value="">ทุกสถานะ</option>
+        <option value="backup">BATTERY BackUp ปกติ</option>
+        <option value="alarm">BATTERY Alarm</option>
+        <option value="critical">CRITICAL (ถูกขโมย/สายไฟหาย)</option>
+        <option value="stolen">ถูกขโมย</option>
+        <option value="power">สายไฟหาย</option>
+        <option value="nodata">ไม่พบข้อมูล BATTERY</option>
+      </select>
+
+      <select id="sortBy" class="input md:w-44">
+        <option value="siteId">เรียง: Site ID</option>
+        <option value="province">เรียง: จังหวัด</option>
+        <option value="installDate">เรียง: วันที่ติดตั้ง</option>
+        <option value="battery">เรียง: สถานะแบต</option>
+        <option value="olt">เรียง: OLT</option>
+      </select>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button class="btn btn-ghost" id="exportBtn" title="ส่งออกเป็น Excel">
+          <i class="fa-solid fa-file-excel"></i>
+          <span class="hide-mobile">Export</span>
+        </button>
+        <label class="btn btn-ghost cursor-pointer" title="นำเข้าจาก Excel">
+          <i class="fa-solid fa-file-import"></i>
+          <span class="hide-mobile">Import</span>
+          <input type="file" id="importInput" accept=".xlsx, .xls" class="hidden">
+        </label>
+        <button class="btn btn-primary" id="addBtn">
+          <i class="fa-solid fa-plus"></i>
+          <span>เพิ่มใหม่</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel overflow-hidden" id="tableSection">
+    <div class="overflow-x-auto">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Site ID</th>
+            <th>ที่ตั้ง</th>
+            <th class="hide-mobile">BATTERY</th>
+            <th class="hide-mobile">วันที่ติดตั้ง</th>
+            <th class="hide-mobile">OLT / IP</th>
+            <th class="text-right">จัดการ</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div id="emptyState" class="empty hidden">
+      <i class="fa-solid fa-database text-4xl mb-3 opacity-30"></i>
+      <div class="text-base">ไม่พบข้อมูลไซต์</div>
+      <div class="text-xs mt-1">กดปุ่ม "เพิ่มใหม่" เพื่อเริ่มต้น หรือปรับคำค้นหาใหม่</div>
+    </div>
+  </div>
+
+  <div class="mt-4 text-xs text-[var(--muted)] flex items-center justify-between">
+    <div>แสดง <span id="resultCount" class="font-mono text-[var(--fg)]">0</span> รายการ จากทั้งหมด <span id="totalCount" class="font-mono text-[var(--fg)]">0</span> รายการ</div>
+    <div class="hide-mobile">Last sync: <span id="lastSync" class="font-mono">—</span></div>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="formModal">
+  <div class="modal">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-cyan-400/10 flex items-center justify-center border border-cyan-400/30">
+          <i class="fa-solid fa-pen-to-square text-cyan-400 text-sm"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold" id="formTitle">เพิ่มไซต์ใหม่</h2>
+          <div class="text-xs text-[var(--muted)]" id="formSubtitle">กรอกข้อมูลให้ครบถ้วน</div>
+        </div>
+      </div>
+      <button class="action-btn" onclick="closeFormModal()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <form id="siteForm" class="p-6 overflow-y-auto">
+      <input type="hidden" id="editId">
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="label">Site ID <span class="text-red-400">*</span></label>
+          <input type="text" id="siteId" class="input font-mono" placeholder="SITE-001" required>
+        </div>
+        <div>
+          <label class="label">วันที่ติดตั้ง</label>
+          <input type="date" id="installDate" class="input">
+        </div>
+
+        <div>
+          <label class="label">จังหวัด</label>
+          <input type="text" id="province" class="input" placeholder="เช่น กรุงเทพมหานคร">
+        </div>
+        <div>
+          <label class="label">อำเภอ</label>
+          <input type="text" id="district" class="input" placeholder="เช่น บางรัก">
+        </div>
+        <div>
+          <label class="label">ตำบล</label>
+          <input type="text" id="subDistrict" class="input" placeholder="เช่น บางรัก">
+        </div>
+        <div>
+          <label class="label">
+            Location (พิกัด/ที่อยู่)
+            <span class="text-cyan-400 normal-case ml-1" style="letter-spacing:0"><i class="fa-solid fa-map-location-dot"></i> กดเปิด Google Maps</span>
+          </label>
+          <input type="text" id="location" class="input font-mono" placeholder="13.7563, 100.5018 หรือชื่อสถานที่">
+        </div>
+      </div>
+
+      <div class="mt-5 p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+        <div class="text-xs font-semibold text-[var(--muted)] tracking-wider mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-car-battery text-cyan-400"></i>
+          BATTERY INFORMATION
+        </div>
+
+        <label class="label">สถานะ BATTERY</label>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
+          <label class="cursor-pointer">
+            <input type="radio" name="battery" value="backup" class="hidden" checked>
+            <div class="battery-opt-inner rounded-lg p-3 border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <span class="dot bg-emerald-400"></span>
+                <span class="text-xs font-medium">BackUp ปกติ</span>
+              </div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="battery" value="alarm" class="hidden">
+            <div class="battery-opt-inner rounded-lg p-3 border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <span class="dot bg-amber-400"></span>
+                <span class="text-xs font-medium">Alarm</span>
+              </div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="battery" value="stolen" class="hidden">
+            <div class="battery-opt-inner rounded-lg p-3 border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <span class="dot bg-red-400"></span>
+                <span class="text-xs font-medium">ถูกขโมย</span>
+              </div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="battery" value="power" class="hidden">
+            <div class="battery-opt-inner rounded-lg p-3 border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <span class="dot bg-orange-400"></span>
+                <span class="text-xs font-medium">สายไฟหาย</span>
+              </div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="battery" value="nodata" class="hidden">
+            <div class="battery-opt-inner rounded-lg p-3 border border-[var(--border)]">
+              <div class="flex items-center gap-2">
+                <span class="dot bg-slate-400"></span>
+                <span class="text-xs font-medium">ไม่พบข้อมูล</span>
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="label">จำนวน Battery</label>
+            <div class="relative">
+              <input type="number" id="batteryCount" class="input pr-12 font-mono" placeholder="เช่น 4" min="0" step="1">
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-2)]">ก้อน</span>
+            </div>
+          </div>
+          <div>
+            <label class="label">Load Site กีแอม</label>
+            <div class="relative">
+              <input type="number" id="loadSiteAmp" class="input pr-10 font-mono" placeholder="เช่น 15.5" min="0" step="0.1">
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-2)]">A</span>
+            </div>
+          </div>
+          <div>
+            <label class="label">ยี่ห้อ Battery</label>
+            <input type="text" id="batteryBrand" class="input" placeholder="เช่น Panasonic, GS, 3K, Delta, Nova" list="brandList">
+            <datalist id="brandList">
+              <option value="Panasonic"></option>
+              <option value="GS"></option>
+              <option value="3K"></option>
+              <option value="Delta"></option>
+              <option value="Nova"></option>
+              <option value="Flykan"></option>
+              <option value="Eastups"></option>
+              <option value="CSB"></option>
+            </datalist>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+        <div class="text-xs font-semibold text-[var(--muted)] tracking-wider mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-network-wired text-cyan-400"></i>
+          NETWORK CONFIGURATION
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="label">OLT</label>
+            <input type="text" id="olt" class="input font-mono" placeholder="OLT-BKK-01">
+          </div>
+          <div>
+            <label class="label">IP Lan</label>
+            <input type="text" id="ipLan" class="input font-mono" placeholder="192.168.1.1">
+          </div>
+          <div>
+            <label class="label">PCE</label>
+            <input type="text" id="pce" class="input font-mono" placeholder="PCE-xxx">
+          </div>
+          <div>
+            <label class="label">ZTE</label>
+            <input type="text" id="zte" class="input font-mono" placeholder="ZTE-xxx">
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <label class="label">หมายเหตุ</label>
+        <textarea id="notes" class="input" rows="3" placeholder="ข้อมูลเพิ่มเติม การซ่อมบำรุง หรือรายละเอียดอื่นๆ"></textarea>
+      </div>
+    </form>
+
+    <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-[var(--border)] bg-[var(--bg-2)]">
+      <button class="btn btn-ghost" onclick="closeFormModal()">ยกเลิก</button>
+      <button class="btn btn-primary" onclick="saveSite()">
+        <i class="fa-solid fa-check"></i>
+        <span>บันทึก</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="viewModal">
+  <div class="modal" style="max-width: 720px;">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-cyan-400/10 flex items-center justify-center border border-cyan-400/30">
+          <i class="fa-solid fa-eye text-cyan-400 text-sm"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-bold">รายละเอียดไซต์</h2>
+          <div class="text-xs text-[var(--muted)] font-mono" id="viewSubtitle">—</div>
+        </div>
+      </div>
+      <button class="action-btn" onclick="closeViewModal()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="p-6 overflow-y-auto" id="viewContent"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width: 420px;">
+    <div class="p-6 text-center">
+      <div class="w-14 h-14 rounded-full bg-red-400/10 border border-red-400/30 flex items-center justify-center mx-auto mb-4">
+        <i class="fa-solid fa-triangle-exclamation text-red-400 text-xl"></i>
+      </div>
+      <h3 class="text-lg font-bold mb-2">ยืนยันการลบ</h3>
+      <p class="text-sm text-[var(--muted)] mb-5" id="confirmText">คุณต้องการลบข้อมูลนี้ใช่หรือไม่?</p>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost flex-1 justify-center" onclick="closeConfirm()">ยกเลิก</button>
+        <button class="btn btn-danger flex-1 justify-center" id="confirmDeleteBtn">ลบ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =================== STATE ===================
+const STORAGE_KEY = 'site_management_v4';
+let sites = [];
+let editingId = null;
+let deleteTargetId = null;
+
+const BATTERY_STATUS = {
+  backup: { label: 'BackUp ปกติ',    class: 'badge-backup', dot: 'bg-emerald-400' },
+  alarm:  { label: 'Alarm',          class: 'badge-alarm',  dot: 'bg-amber-400'   },
+  stolen: { label: 'ถูกขโมย',         class: 'badge-stolen', dot: 'bg-red-400'     },
+  power:  { label: 'สายไฟหาย',       class: 'badge-power',  dot: 'bg-orange-400'  },
+  nodata: { label: 'ไม่พบข้อมูล',     class: 'badge-nodata', dot: 'bg-slate-400'   }
+};
+
+const BATTERY_VALUE_MAP = {
+  'backup': 'backup', 'ปกติ': 'backup', 'back up': 'backup', 'back-up': 'backup', 'battery backup': 'backup', 'batterybackup': 'backup', 'backup ปกติ': 'backup',
+  'alarm': 'alarm', 'ติด alarm': 'alarm', 'battery alarm': 'alarm', 'batteryalarm': 'alarm',
+  'stolen': 'stolen', 'ถูกขโมย': 'stolen', 'ขโมย': 'stolen',
+  'power': 'power', 'สายไฟหาย': 'power', 'ไฟหาย': 'power', 'power loss': 'power',
+  'nodata': 'nodata', 'no data': 'nodata', 'ไม่พบข้อมูล': 'nodata', 'ไม่พบข้อมูล battery': 'nodata', 'ไม่พบข้อมูล_battery': 'nodata', 'ไม่มีข้อมูล': 'nodata', 'ไม่พบ': 'nodata'
+};
+
+const EXCEL_COLUMN_MAP = {
+  'Site ID': 'siteId', 'Site_ID': 'siteId',
+  'จังหวัด': 'province', 'Province': 'province',
+  'อำเภอ': 'district', 'District': 'district',
+  'ตำบล': 'subDistrict', 'SubDistrict': 'subDistrict',
+  'พิกัด': 'location', 'Location': 'location',
+  'สถานะแบต': 'battery', 'Battery': 'battery',
+  'จำนวนแบต': 'batteryCount', 'BatteryCount': 'batteryCount',
+  'ยี่ห้อแบต': 'batteryBrand', 'BatteryBrand': 'batteryBrand',
+  'Load Site (A)': 'loadSiteAmp', 'LoadSiteAmp': 'loadSiteAmp', 'Load Site': 'loadSiteAmp',
+  'วันที่ติดตั้ง': 'installDate', 'InstallDate': 'installDate',
+  'OLT': 'olt', 'IP Lan': 'ipLan', 'IPLan': 'ipLan',
+  'PCE': 'pce', 'ZTE': 'zte',
+  'หมายเหตุ': 'notes', 'Notes': 'notes'
+};
+
+const SAMPLE_DATA = [
+  {
+    id: genId(),
+    siteId: 'BKK-001', province: 'กรุงเทพมหานคร', district: 'บางรัก', subDistrict: 'บางรัก',
+    location: '13.7233, 100.5234', battery: 'backup', batteryCount: 4, batteryBrand: 'Panasonic', loadSiteAmp: 12.5,
+    installDate: '2024-01-15',
+    notes: 'ติดตั้งบนหลังคาตึก 5 ชั้น สัญญาณดี',
+    olt: 'OLT-BKK-01', ipLan: '192.168.10.1', pce: 'PCE-BKK-001', zte: 'ZTE-C320'
+  },
+  {
+    id: genId(),
+    siteId: 'CNX-002', province: 'เชียงใหม่', district: 'เมืองเชียงใหม่', subDistrict: 'สุเทพ',
+    location: '18.7883, 98.9853', battery: 'alarm', batteryCount: 2, batteryBrand: 'GS', loadSiteAmp: 18.2,
+    installDate: '2024-02-20',
+    notes: 'แจ้งซ่อมครั้งแรก วันที่ 18/03',
+    olt: 'OLT-CNX-01', ipLan: '192.168.20.1', pce: 'PCE-CNX-002', zte: 'ZTE-C300'
+  },
+  {
+    id: genId(),
+    siteId: 'HKT-003', province: 'ภูเก็ต', district: 'เมืองภูเก็ต', subDistrict: 'ป่าตอง',
+    location: '7.8965, 98.2966', battery: 'stolen', batteryCount: 4, batteryBrand: '3K', loadSiteAmp: 0,
+    installDate: '2023-11-10',
+    notes: 'แจ้งความดำเนินคดีแล้ว วันที่ 5/4',
+    olt: 'OLT-HKT-01', ipLan: '192.168.30.1', pce: 'PCE-HKT-003', zte: 'ZTE-C320'
+  },
+  {
+    id: genId(),
+    siteId: 'KKC-004', province: 'ขอนแก่น', district: 'เมืองขอนแก่น', subDistrict: 'ในเมือง',
+    location: '16.4419, 102.8360', battery: 'power', batteryCount: 6, batteryBrand: 'Delta', loadSiteAmp: 9.8,
+    installDate: '2024-03-05',
+    notes: 'ไฟฟ้าดับในพื้นที่ รอการเชื่อมต่อ',
+    olt: 'OLT-KKC-01', ipLan: '192.168.40.1', pce: 'PCE-KKC-004', zte: 'ZTE-C300'
+  },
+  {
+    id: genId(),
+    siteId: 'CPN-005', province: 'นครปฐม', district: 'เมืองนครปฐม', subDistrict: 'พระปฐมเจดีย์',
+    location: '13.8196, 100.0624', battery: 'backup', batteryCount: 2, batteryBrand: 'Nova', loadSiteAmp: 14.0,
+    installDate: '2024-04-12',
+    notes: 'เช็คระบบปกติ ทุกอย่างใช้งานได้',
+    olt: 'OLT-CPN-01', ipLan: '192.168.50.1', pce: 'PCE-CPN-005', zte: 'ZTE-C320'
+  },
+  {
+    id: genId(),
+    siteId: 'SRT-006', province: 'สุราษฎร์ธานี', district: 'เมืองสุราษฎร์ธานี', subDistrict: 'ตลาด',
+    location: '9.1401, 99.3333', battery: 'nodata', batteryCount: '', batteryBrand: '', loadSiteAmp: '',
+    installDate: '2024-05-22',
+    notes: 'รอเจ้าหน้าที่ตรวจสอบสถานะแบตเตอรี่',
+    olt: 'OLT-SRT-01', ipLan: '192.168.60.1', pce: 'PCE-SRT-006', zte: 'ZTE-C320'
+  }
+];
+
+// =================== UTILS ===================
+function genId() {
+  return 'site_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  if (typeof dateStr === 'number') {
+    const date = new Date((dateStr - 25569) * 86400 * 1000);
+    return date.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  const d = new Date(dateStr);
+  if (isNaN(d)) return String(dateStr);
+  return d.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function highlightText(text, query) {
+  if (!query) return escapeHtml(text);
+  const escaped = escapeHtml(text);
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return escaped.replace(re, '<mark>$1</mark>');
+}
+
+function buildGoogleMapsUrl(location) {
+  if (!location) return null;
+  const trimmed = String(location).trim();
+  if (!trimmed) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+}
+
+function openGoogleMaps(location) {
+  const url = buildGoogleMapsUrl(location);
+  if (!url) {
+    showToast('ยังไม่ได้กรอกพิกัด/ที่อยู่', 'warning');
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+// =================== STORAGE ===================
+function loadSites() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      sites = JSON.parse(raw);
+      sites.forEach(s => {
+        if (s.batteryCount == null) s.batteryCount = '';
+        if (s.batteryBrand == null) s.batteryBrand = '';
+        if (s.loadSiteAmp == null) s.loadSiteAmp = '';
+        if (s.battery === 'normal') s.battery = 'backup';
+      });
+    } else {
+      sites = [...SAMPLE_DATA];
+      saveSites();
+    }
+  } catch (e) {
+    sites = [...SAMPLE_DATA];
+  }
+  updateLastSync();
+}
+
+function saveSites() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+  updateLastSync();
+}
+
+function updateLastSync() {
+  const now = new Date();
+  document.getElementById('lastSync').textContent = now.toLocaleTimeString('th-TH');
+}
+
+// =================== FILTER HELPER ===================
+// ฟังก์ชันสำหรับการ์ดสถิติ เมื่อกดจะเปลี่ยนค่า Select แล้ว Render ใหม่
+function setFilter(status) {
+  document.getElementById('filterStatus').value = status;
+  render();
+  // เลื่อนหน้าจอลงไปที่ตารางอัตโนมัติ
+  document.getElementById('tableSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// =================== RENDER ===================
+function render() {
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const filterStatus = document.getElementById('filterStatus').value;
+  const sortBy = document.getElementById('sortBy').value;
+
+  let filtered = sites.filter(s => {
+    // แก้ไข Logic การกรองให้รองรับค่า critical
+    if (filterStatus === 'critical') {
+      if (s.battery !== 'stolen' && s.battery !== 'power') return false;
+    } else if (filterStatus && s.battery !== filterStatus) {
+      return false;
+    }
+    
+    if (query) {
+      const haystack = [
+        s.siteId, s.province, s.district, s.subDistrict, s.location,
+        s.olt, s.ipLan, s.pce, s.zte, s.notes, s.installDate,
+        s.batteryBrand, String(s.batteryCount || ''), String(s.loadSiteAmp || ''),
+        BATTERY_STATUS[s.battery]?.label || ''
+      ].join(' ').toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let av, bv;
+    if (sortBy === 'installDate') {
+      av = a.installDate || '';
+      bv = b.installDate || '';
+      return bv.localeCompare(av);
+    }
+    av = (a[sortBy] || '').toString().toLowerCase();
+    bv = (b[sortBy] || '').toString().toLowerCase();
+    return av.localeCompare(bv, 'th');
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.classList.remove('hidden');
+  } else {
+    empty.classList.add('hidden');
+    tbody.innerHTML = filtered.map(s => renderRow(s, query)).join('');
+  }
+
+  document.getElementById('resultCount').textContent = filtered.length;
+  document.getElementById('totalCount').textContent = sites.length;
+
+  renderStats();
+}
+
+function renderRow(s, query) {
+  const status = BATTERY_STATUS[s.battery] || BATTERY_STATUS.nodata;
+  const locationStr = [s.province, s.district, s.subDistrict].filter(Boolean).join(' › ');
+
+  const batteryInfo = [];
+  if (s.batteryCount) batteryInfo.push(`<span class="battery-chip"><i class="fa-solid fa-battery-three-quarters"></i>${highlightText(String(s.batteryCount), query)} ก้อน</span>`);
+  if (s.loadSiteAmp !== '' && s.loadSiteAmp !== undefined) batteryInfo.push(`<span class="battery-chip"><i class="fa-solid fa-bolt"></i>${highlightText(String(s.loadSiteAmp), query)} A</span>`);
+  if (s.batteryBrand) batteryInfo.push(`<span class="battery-chip"><i class="fa-solid fa-tag"></i>${highlightText(s.batteryBrand, query)}</span>`);
+
+  return `
+    <tr>
+      <td>
+        <div class="font-mono font-semibold text-cyan-400">${highlightText(s.siteId, query)}</div>
+      </td>
+      <td>
+        <div class="font-medium">${highlightText(locationStr, query) || '<span class="text-[var(--muted-2)]">—</span>'}</div>
+        ${s.location ? `
+          <div class="text-xs font-mono mt-0.5">
+            <span class="loc-link" onclick="openGoogleMaps('${escapeHtml(s.location).replace(/'/g, "\\'")}')" title="เปิดใน Google Maps">
+              <i class="fa-solid fa-location-dot"></i>
+              ${highlightText(s.location, query)}
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </span>
+          </div>` : ''}
+      </td>
+      <td class="hide-mobile">
+        <div>
+          <span class="badge ${status.class}">
+            <span class="dot ${status.dot} ${s.battery !== 'backup' && s.battery !== 'nodata' ? 'dot-pulse' : ''}" style="background: currentColor"></span>
+            ${status.label}
+          </span>
+        </div>
+        ${batteryInfo.length ? `<div class="flex flex-wrap gap-1 mt-1">${batteryInfo.join('')}</div>` : ''}
+      </td>
+      <td class="hide-mobile text-[var(--muted)] font-mono text-xs">${formatDate(s.installDate)}</td>
+      <td class="hide-mobile">
+        ${s.olt ? `<div class="font-mono text-xs"><span class="text-[var(--muted)]">OLT:</span> ${highlightText(s.olt, query)}</div>` : ''}
+        ${s.ipLan ? `<div class="font-mono text-xs mt-0.5"><span class="text-[var(--muted)]">IP:</span> ${highlightText(s.ipLan, query)}</div>` : ''}
+      </td>
+      <td>
+        <div class="flex items-center justify-end gap-1">
+          <button class="action-btn" onclick="viewSite('${s.id}')" title="ดูรายละเอียด">
+            <i class="fa-solid fa-eye text-xs"></i>
+          </button>
+          <button class="action-btn" onclick="editSite('${s.id}')" title="แก้ไข">
+            <i class="fa-solid fa-pen text-xs"></i>
+          </button>
+          <button class="action-btn danger" onclick="confirmDelete('${s.id}')" title="ลบ">
+            <i class="fa-solid fa-trash text-xs"></i>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function renderStats() {
+  const total = sites.length;
+  const backup = sites.filter(s => s.battery === 'backup').length;
+  const alarm = sites.filter(s => s.battery === 'alarm').length;
+  const critical = sites.filter(s => s.battery === 'stolen' || s.battery === 'power').length;
+  const nodata = sites.filter(s => s.battery === 'nodata').length;
+
+  animateCount('statTotal', total);
+  animateCount('statBackup', backup);
+  animateCount('statAlarm', alarm);
+  animateCount('statCritical', critical);
+  animateCount('statNoData', nodata);
+}
+
+function animateCount(id, target) {
+  const el = document.getElementById(id);
+  const current = parseInt(el.textContent) || 0;
+  if (current === target) return;
+
+  const diff = target - current;
+  const steps = Math.min(20, Math.abs(diff));
+  const stepValue = diff / steps;
+  let step = 0;
+
+  const interval = setInterval(() => {
+    step++;
+    if (step >= steps) {
+      el.textContent = target;
+      clearInterval(interval);
+    } else {
+      el.textContent = Math.round(current + stepValue * step);
+    }
+  }, 30);
+}
+
+// =================== FORM ===================
+function openFormModal(site = null) {
+  const form = document.getElementById('siteForm');
+  form.reset();
+
+  if (site) {
+    editingId = site.id;
+    document.getElementById('formTitle').textContent = 'แก้ไขข้อมูลไซต์';
+    document.getElementById('formSubtitle').textContent = site.siteId;
+    document.getElementById('editId').value = site.id;
+    document.getElementById('siteId').value = site.siteId || '';
+    document.getElementById('province').value = site.province || '';
+    document.getElementById('district').value = site.district || '';
+    document.getElementById('subDistrict').value = site.subDistrict || '';
+    document.getElementById('location').value = site.location || '';
+    document.getElementById('installDate').value = site.installDate || '';
+    document.getElementById('notes').value = site.notes || '';
+    document.getElementById('olt').value = site.olt || '';
+    document.getElementById('ipLan').value = site.ipLan || '';
+    document.getElementById('pce').value = site.pce || '';
+    document.getElementById('zte').value = site.zte || '';
+    document.getElementById('batteryCount').value = site.batteryCount || '';
+    document.getElementById('batteryBrand').value = site.batteryBrand || '';
+    document.getElementById('loadSiteAmp').value = site.loadSiteAmp || '';
+
+    const radio = document.querySelector(`input[name="battery"][value="${site.battery || 'backup'}"]`);
+    if (radio) radio.checked = true;
+  } else {
+    editingId = null;
+    document.getElementById('formTitle').textContent = 'เพิ่มไซต์ใหม่';
+    document.getElementById('formSubtitle').textContent = 'กรอกข้อมูลให้ครบถ้วน';
+    document.getElementById('installDate').value = new Date().toISOString().slice(0, 10);
+  }
+
+  updateBatteryOptionStyles();
+  document.getElementById('formModal').classList.add('open');
+  setTimeout(() => document.getElementById('siteId').focus(), 100);
+}
+
+function closeFormModal() {
+  document.getElementById('formModal').classList.remove('open');
+  editingId = null;
+}
+
+function updateBatteryOptionStyles() {
+  document.querySelectorAll('#formModal label.cursor-pointer').forEach(opt => {
+    const input = opt.querySelector('input[name="battery"]');
+    const inner = opt.querySelector('.battery-opt-inner');
+    if (input.checked) {
+      const colors = {
+        backup: 'border-emerald-400 bg-emerald-400/10 text-emerald-300',
+        alarm:  'border-amber-400 bg-amber-400/10 text-amber-300',
+        stolen: 'border-red-400 bg-red-400/10 text-red-300',
+        power:  'border-orange-400 bg-orange-400/10 text-orange-300',
+        nodata: 'border-slate-400 bg-slate-400/10 text-slate-300'
+      };
+      inner.className = `battery-opt-inner rounded-lg p-3 border ${colors[input.value]}`;
+    } else {
+      inner.className = 'battery-opt-inner rounded-lg p-3 border border-[var(--border)]';
+    }
+  });
+}
+
+function saveSite() {
+  const siteId = document.getElementById('siteId').value.trim();
+  if (!siteId) {
+    showToast('กรุณากรอก Site ID', 'error');
+    document.getElementById('siteId').focus();
+    return;
+  }
+
+  const battery = document.querySelector('input[name="battery"]:checked')?.value || 'backup';
+  const batteryCountRaw = document.getElementById('batteryCount').value.trim();
+  const batteryCount = batteryCountRaw ? Math.max(0, parseInt(batteryCountRaw, 10) || 0) : '';
+  
+  const loadSiteAmpRaw = document.getElementById('loadSiteAmp').value.trim();
+  const loadSiteAmp = loadSiteAmpRaw ? parseFloat(loadSiteAmpRaw) : '';
+
+  const data = {
+    siteId,
+    province: document.getElementById('province').value.trim(),
+    district: document.getElementById('district').value.trim(),
+    subDistrict: document.getElementById('subDistrict').value.trim(),
+    location: document.getElementById('location').value.trim(),
+    battery,
+    batteryCount,
+    batteryBrand: document.getElementById('batteryBrand').value.trim(),
+    loadSiteAmp,
+    installDate: document.getElementById('installDate').value,
+    notes: document.getElementById('notes').value.trim(),
+    olt: document.getElementById('olt').value.trim(),
+    ipLan: document.getElementById('ipLan').value.trim(),
+    pce: document.getElementById('pce').value.trim(),
+    zte: document.getElementById('zte').value.trim()
+  };
+
+  const duplicate = sites.find(s =>
+    s.siteId.toLowerCase() === siteId.toLowerCase() && s.id !== editingId
+  );
+  if (duplicate) {
+    showToast(`Site ID "${siteId}" มีอยู่แล้ว`, 'error');
+    return;
+  }
+
+  if (editingId) {
+    const idx = sites.findIndex(s => s.id === editingId);
+    if (idx >= 0) {
+      sites[idx] = { ...sites[idx], ...data };
+      showToast('แก้ไขข้อมูลสำเร็จ', 'success');
+    }
+  } else {
+    sites.push({ id: genId(), ...data });
+    showToast('เพิ่มไซต์ใหม่สำเร็จ', 'success');
+  }
+
+  saveSites();
+  render();
+  closeFormModal();
+}
+
+// =================== VIEW ===================
+function viewSite(id) {
+  const s = sites.find(x => x.id === id);
+  if (!s) return;
+
+  const status = BATTERY_STATUS[s.battery] || BATTERY_STATUS.nodata;
+  document.getElementById('viewSubtitle').textContent = s.siteId;
+
+  const fields = [
+    { icon: 'fa-location-dot',   label: 'จังหวัด', value: s.province },
+    { icon: 'fa-map',            label: 'อำเภอ', value: s.district },
+    { icon: 'fa-map-pin',        label: 'ตำบล', value: s.subDistrict },
+    { icon: 'fa-calendar',       label: 'วันที่ติดตั้ง', value: formatDate(s.installDate) },
+    { icon: 'fa-server',         label: 'OLT', value: s.olt, mono: true },
+    { icon: 'fa-network-wired',  label: 'IP Lan', value: s.ipLan, mono: true },
+    { icon: 'fa-microchip',      label: 'PCE', value: s.pce, mono: true },
+    { icon: 'fa-router',         label: 'ZTE', value: s.zte, mono: true }
+  ];
+
+  const batteryDetail = [
+    s.batteryCount ? `${s.batteryCount} ก้อน` : null,
+    s.loadSiteAmp !== '' && s.loadSiteAmp !== undefined ? `${s.loadSiteAmp} A` : null,
+    s.batteryBrand ? s.batteryBrand : null
+  ].filter(Boolean).join(' · ') || 'ไม่ระบุ';
+
+  const html = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      ${fields.map(f => `
+        <div class="p-3 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted)] flex items-center gap-2 mb-1">
+            <i class="fa-solid ${f.icon} text-cyan-400/70"></i>
+            ${f.label}
+          </div>
+          <div class="${f.mono ? 'font-mono' : ''} text-sm font-medium">${escapeHtml(f.value) || '<span class="text-[var(--muted-2)]">—</span>'}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="mt-4 p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted)] flex items-center gap-2 mb-2">
+        <i class="fa-solid fa-location-crosshairs text-cyan-400/70"></i>
+        LOCATION (พิกัด/ที่อยู่)
+      </div>
+      ${s.location ? `
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+          <div class="font-mono text-sm">${escapeHtml(s.location)}</div>
+          <button class="btn btn-primary" onclick="openGoogleMaps('${escapeHtml(s.location).replace(/'/g, "\\'")}')" style="padding:0.5rem 0.875rem;font-size:0.8rem">
+            <i class="fa-solid fa-map-location-dot"></i>
+            <span>เปิด Google Maps</span>
+          </button>
+        </div>
+      ` : '<div class="text-sm text-[var(--muted-2)]">—</div>'}
+    </div>
+
+    <div class="mt-4 p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted)] flex items-center gap-2 mb-3">
+        <i class="fa-solid fa-car-battery text-cyan-400/70"></i>
+        BATTERY
+      </div>
+      <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+        <span class="badge ${status.class}">
+          <span class="dot" style="background: currentColor"></span>
+          ${status.label}
+        </span>
+        <div class="text-sm text-[var(--muted)]">
+          <i class="fa-solid fa-battery-three-quarters mr-1"></i>${escapeHtml(batteryDetail)}
+        </div>
+      </div>
+      ${s.batteryCount || s.loadSiteAmp || s.batteryBrand ? `
+        <div class="flex flex-wrap gap-2 pt-3 border-t border-[var(--border)]">
+          ${s.batteryCount ? `<span class="battery-chip"><i class="fa-solid fa-hashtag"></i>${escapeHtml(String(s.batteryCount))} ก้อน</span>` : ''}
+          ${s.loadSiteAmp !== '' && s.loadSiteAmp !== undefined ? `<span class="battery-chip"><i class="fa-solid fa-bolt"></i>${escapeHtml(String(s.loadSiteAmp))} A</span>` : ''}
+          ${s.batteryBrand ? `<span class="battery-chip"><i class="fa-solid fa-tag"></i>${escapeHtml(s.batteryBrand)}</span>` : ''}
+        </div>
+      ` : ''}
+    </div>
+
+    ${s.notes ? `
+      <div class="mt-4 p-4 rounded-lg bg-[var(--bg-2)] border border-[var(--border)]">
+        <div class="text-xs text-[var(--muted)] flex items-center gap-2 mb-2">
+          <i class="fa-solid fa-note-sticky text-cyan-400/70"></i>
+          หมายเหตุ
+        </div>
+        <div class="text-sm whitespace-pre-wrap">${escapeHtml(s.notes)}</div>
+      </div>
+    ` : ''}
+
+    <div class="mt-6 flex gap-2">
+      <button class="btn btn-ghost flex-1 justify-center" onclick="closeViewModal()">
+        <i class="fa-solid fa-xmark"></i> ปิด
+      </button>
+      <button class="btn btn-primary flex-1 justify-center" onclick="closeViewModal(); editSite('${s.id}')">
+        <i class="fa-solid fa-pen"></i> แก้ไข
+      </button>
+    </div>
+  `;
+
+  document.getElementById('viewContent').innerHTML = html;
+  document.getElementById('viewModal').classList.add('open');
+}
+
+function closeViewModal() {
+  document.getElementById('viewModal').classList.remove('open');
+}
+
+// =================== EDIT ===================
+function editSite(id) {
+  const s = sites.find(x => x.id === id);
+  if (!s) return;
+  openFormModal(s);
+}
+
+// =================== DELETE ===================
+function confirmDelete(id) {
+  const s = sites.find(x => x.id === id);
+  if (!s) return;
+  deleteTargetId = id;
+  document.getElementById('confirmText').innerHTML = `คุณต้องการลบไซต์ <span class="font-mono text-cyan-400 font-semibold">${escapeHtml(s.siteId)}</span> ใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้`;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmModal').classList.remove('open');
+  deleteTargetId = null;
+}
+
+function performDelete() {
+  if (!deleteTargetId) return;
+  const s = sites.find(x => x.id === deleteTargetId);
+  sites = sites.filter(x => x.id !== deleteTargetId);
+  saveSites();
+  render();
+  showToast(`ลบไซต์ ${s?.siteId || ''} สำเร็จ`, 'success');
+  closeConfirm();
+}
+
+// =================== TOAST ===================
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+
+  const icons = {
+    success: 'fa-circle-check text-emerald-400',
+    error:   'fa-circle-exclamation text-red-400',
+    warning: 'fa-triangle-exclamation text-amber-400',
+    info:    'fa-circle-info text-cyan-400'
+  };
+
+  toast.innerHTML = `
+    <i class="fa-solid ${icons[type] || icons.info}"></i>
+    <div class="flex-1 text-sm">${escapeHtml(message)}</div>
+  `;
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// =================== EXPORT / IMPORT EXCEL ===================
+function exportData() {
+  if (sites.length === 0) {
+    showToast('ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+    return;
+  }
+
+  const dataForExcel = sites.map(s => ({
+    'Site ID': s.siteId || '',
+    'จังหวัด': s.province || '',
+    'อำเภอ': s.district || '',
+    'ตำบล': s.subDistrict || '',
+    'Location': s.location || '',
+    'สถานะแบต': s.battery || '',
+    'จำนวนแบต': s.batteryCount || '',
+    'Load Site (A)': s.loadSiteAmp || '',
+    'ยี่ห้อแบต': s.batteryBrand || '',
+    'วันที่ติดตั้ง': s.installDate || '',
+    'OLT': s.olt || '',
+    'IP Lan': s.ipLan || '',
+    'PCE': s.pce || '',
+    'ZTE': s.zte || '',
+    'หมายเหตุ': s.notes || ''
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(dataForExcel);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Sites");
+  XLSX.writeFile(wb, `site_management_${new Date().toISOString().slice(0,10)}.xlsx`);
+  showToast('ส่งออกข้อมูลสำเร็จ', 'success');
+}
+
+function importData(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+    let importedCount = 0;
+    jsonData.forEach(row => {
+      const mappedRow = {};
+      Object.keys(row).forEach(key => {
+        const trimmedKey = key.trim();
+        if (EXCEL_COLUMN_MAP[trimmedKey]) {
+          mappedRow[EXCEL_COLUMN_MAP[trimmedKey]] = row[key];
+        }
+      });
+
+      if (!mappedRow.siteId) return;
+
+      if (mappedRow.battery) {
+        const battStr = String(mappedRow.battery).trim().toLowerCase();
+        mappedRow.battery = BATTERY_VALUE_MAP[battStr] || 'nodata';
+      } else {
+        mappedRow.battery = 'nodata';
+      }
+
+      const existingIdx = sites.findIndex(s => s.siteId.toLowerCase() === mappedRow.siteId.toLowerCase());
+      if (existingIdx >= 0) {
+        sites[existingIdx] = { ...sites[existingIdx], ...mappedRow };
+      } else {
+        sites.push({ id: genId(), ...mappedRow });
+      }
+      importedCount++;
+    });
+
+    saveSites();
+    render();
+    showToast(`นำเข้าข้อมูลสำเร็จ ${importedCount} รายการ`, 'success');
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// =================== EVENT LISTENERS ===================
+document.getElementById('addBtn').addEventListener('click', () => openFormModal());
+document.getElementById('confirmDeleteBtn').addEventListener('click', performDelete);
+
+document.getElementById('searchInput').addEventListener('input', render);
+document.getElementById('filterStatus').addEventListener('change', render);
+document.getElementById('sortBy').addEventListener('change', render);
+
+document.getElementById('exportBtn').addEventListener('click', exportData);
+document.getElementById('importInput').addEventListener('change', function() {
+  if (this.files.length > 0) {
+    importData(this.files[0]);
+    this.value = '';
+  }
+});
+
+document.querySelectorAll('input[name="battery"]').forEach(input => {
+  input.addEventListener('change', updateBatteryOptionStyles);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  }
+  if (e.key === 'Escape') {
+    closeFormModal();
+    closeViewModal();
+    closeConfirm();
+  }
+});
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('liveClock').textContent = now.toLocaleTimeString('th-TH');
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// =================== INIT ===================
+loadSites();
+render();
+
+</script>
+</body>
+</html>
